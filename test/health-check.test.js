@@ -58,6 +58,25 @@ test("retries a transient HTTP 500 and then succeeds", async () => {
   assert.equal(calls, 2);
 });
 
+test("retries an HTTP 404 from a deployment that is not routed yet", async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    return calls < 3
+      ? new Response("Not found", { status: 404 })
+      : new Response(JSON.stringify({ people: [] }), { status: 200 });
+  };
+
+  const people = await checkPeopleApiWithRetry("https://example.test/api/people", {
+    fetchImpl,
+    sleep: async () => undefined,
+    onRetry: () => undefined,
+  });
+
+  assert.deepEqual(people, []);
+  assert.equal(calls, 3);
+});
+
 test("retries a network failure and then succeeds", async () => {
   let calls = 0;
   const fetchImpl = async () => {

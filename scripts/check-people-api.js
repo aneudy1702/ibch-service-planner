@@ -31,7 +31,8 @@ export async function checkPeopleApi(url, fetchImpl = fetch) {
 
   if (!response.ok) {
     throw new HealthCheckError(`People API health check failed with HTTP ${response.status}.`, {
-      retryable: response.status >= 500,
+      // A just-published Pages deployment URL can answer 404 for a few seconds before it is routed.
+      retryable: response.status >= 500 || response.status === 404,
     });
   }
 
@@ -49,8 +50,8 @@ export async function checkPeopleApiWithRetry(
   url,
   {
     fetchImpl = fetch,
-    attempts = 5,
-    delayMs = 3000,
+    attempts = 10,
+    delayMs = 6000,
     sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     onRetry = (error, attempt) => console.warn(`${error.message} Retrying (${attempt}/${attempts})...`),
   } = {},
