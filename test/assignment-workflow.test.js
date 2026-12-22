@@ -148,3 +148,11 @@ test("current assignment lookup only returns active assignments for the current 
 
   assert.equal(current?.personId, "active");
 });
+
+test("nextSundayAfter returns the following Sunday", async () => {
+  const { nextSundayAfter } = await import("../js/assignment-workflow.js");
+  assert.equal(nextSundayAfter("2026-09-27"), "2026-10-04"); // Sunday -> next Sunday
+  assert.equal(nextSundayAfter("2026-09-30"), "2026-10-04"); // Wednesday -> upcoming Sunday
+  assert.equal(nextSundayAfter("2026-12-27"), "2027-01-03"); // year rollover
+  assert.equal(nextSundayAfter("2026-10-31"), "2026-11-01"); // month rollover
+});

@@ -93,3 +93,11 @@ export function declineAssignment(currentAssignment, { reasonCode, reasonText = 
     updatedAt: now,
   };
 }
+
+export function nextSundayAfter(dateString) {
+  const [year, month, day] = dateString.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const diff = (7 - date.getUTCDay()) % 7 || 7;
+  date.setUTCDate(date.getUTCDate() + diff);
+  return date.toISOString().slice(0, 10);
+}

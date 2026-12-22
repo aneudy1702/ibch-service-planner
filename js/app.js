@@ -23,6 +23,7 @@ import {
   declineAssignment,
   getCurrentAssignmentForService,
   getHomeActionState,
+  nextSundayAfter,
 } from "./assignment-workflow.js";
 import { selectNextPerson } from "./rotation.js";
 import { buildParticipationSummary, getHomeStats } from "./people.js";
@@ -356,8 +357,24 @@ async function completeCurrentAssignment() {
   } catch (error) {
     if (!showPlannerWriteError(error)) return;
   }
+  const personName = displayPersonName(getPeople().find((person) => person.id === current.personId));
+  await advanceToNextService(current.serviceDate);
   renderAll();
-  announce(`Completada: ${displayPersonName(getPeople().find((person) => person.id === current.personId))}`);
+  announce(`Completada: ${personName}. Próximo servicio: ${formatDate(stateRefs.currentDate)}`);
+}
+
+async function advanceToNextService(completedServiceDate) {
+  // Only move forward if the shared date still points at the service just completed.
+  if (getSettings().nextServiceDate !== completedServiceDate) {
+    stateRefs.currentDate = getSettings().nextServiceDate;
+    return;
+  }
+  try {
+    await updateSharedNextServiceDate(nextSundayAfter(completedServiceDate));
+  } catch (error) {
+    showPlannerWriteError(error);
+  }
+  stateRefs.currentDate = getSettings().nextServiceDate;
 }
 
 async function declineAndReplace(reasonCode, reasonText) {
