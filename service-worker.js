@@ -1,4 +1,4 @@
-const CACHE_NAME = "ibch-service-planner-v6";
+const CACHE_NAME = "ibch-service-planner-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -36,5 +36,17 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(event.request));
     return;
   }
-  event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
+  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Network-first: always serve the latest deploy when online, fall back to the cache offline.
+  event.respondWith(
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html"))),
+  );
 });
